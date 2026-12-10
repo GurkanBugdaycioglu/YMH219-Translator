@@ -1,5 +1,4 @@
 <Solution>
   <Project Path="Translator.Core/Translator.Core.csproj" />
   <Project Path="Translator.WinForms/Translator.WinForms.csproj" />
-  <Project Path="YMH219-Translator.csproj" />
 </Solution>
