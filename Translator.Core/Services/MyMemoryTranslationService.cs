@@ -76,7 +76,8 @@ public sealed class MyMemoryTranslationService : ITranslationService
                 throw new TranslationException($"Çeviri API hatası ({statusCode}): {detail}");
             }
 
-            string translated = WebUtility.HtmlDecode(apiResponse.ResponseData.TranslatedText ?? string.Empty).Trim();
+            string rawTranslation = SelectBestTranslation(apiResponse);
+            string translated = WebUtility.HtmlDecode(rawTranslation).Trim();
 
             if (string.IsNullOrWhiteSpace(translated))
                 throw new TranslationException("Servis boş çeviri sonucu döndürdü.");
@@ -105,6 +106,18 @@ public sealed class MyMemoryTranslationService : ITranslationService
         }
     }
 
+    private static string SelectBestTranslation(MyMemoryApiResponse apiResponse)
+    {
+        MyMemoryMatch? machineMatch = apiResponse.Matches?.FirstOrDefault(m =>
+            string.Equals(m.CreatedBy, "MT!", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(m.Translation));
+
+        if (machineMatch?.Translation is not null)
+            return machineMatch.Translation;
+
+        return apiResponse.ResponseData?.TranslatedText ?? string.Empty;
+    }
+
     private static int ParseResponseStatus(JsonElement statusElement)
     {
         if (statusElement.ValueKind == JsonValueKind.Number && statusElement.TryGetInt32(out int numericStatus))
@@ -126,11 +139,23 @@ public sealed class MyMemoryTranslationService : ITranslationService
 
         [JsonPropertyName("responseDetails")]
         public string? ResponseDetails { get; set; }
+
+        [JsonPropertyName("matches")]
+        public List<MyMemoryMatch>? Matches { get; set; }
     }
 
     private sealed class MyMemoryResponseData
     {
         [JsonPropertyName("translatedText")]
         public string? TranslatedText { get; set; }
+    }
+
+    private sealed class MyMemoryMatch
+    {
+        [JsonPropertyName("translation")]
+        public string? Translation { get; set; }
+
+        [JsonPropertyName("created-by")]
+        public string? CreatedBy { get; set; }
     }
 }
